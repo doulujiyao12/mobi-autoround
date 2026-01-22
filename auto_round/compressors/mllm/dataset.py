@@ -49,12 +49,12 @@ def register_dataset(name_list):
 
 
 @register_dataset(
-    "liuhaotian/llava,liuhaotian/llava_conv_58k,liuhaotian/llava_instruct_80k,liuhaotian/llava_instruct_150k"
+    "liuhaotian/llava,liuhaotian/llava_conv_58k,liuhaotian/llava_instruct_80k,liuhaotian/llava_instruct_150k,/home/ma-user/modelarts/user-job-dir/code2/data/mobiagent-sft-1126-sharegpt/mixed.json,/home/ma-user/modelarts/user-job-dir/code2/data/mobiagent-sft-1126-sharegpt/mobimind_decider_train.json,/data/fengdahu/tmp/mixed.json, /data/fengdahu/tmp/dataset_calib1208/mobimind_calibration_20k.json"
 )
 class LlavaDataset(Dataset):
     """Dataset for supervised fine-tuning."""
 
-    BASE_LLAVA_URL = "https://huggingface.co/datasets/liuhaotian/LLaVA-Instruct-150K/resolve/main/"
+    BASE_LLAVA_URL = "https://hf-mirror.com/datasets/liuhaotian/LLaVA-Instruct-150K/resolve/main/"
     LLAVA_DATASET = {
         "llava_conv_58k": BASE_LLAVA_URL + "conversation_58k.json?download=true",
         "llava_instruct_80k": BASE_LLAVA_URL + "llava_instruct_80k.json?download=true",

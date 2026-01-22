@@ -22,6 +22,7 @@ SUPPORT_ONLY_TEXT_MODELS = [
     "llava",
     "qwen2_vl",
     "qwen2_5_vl",
+    "qwen3_vl",
     "deepseek_vl_v2",
     "chatglm",
     "idefics3",
