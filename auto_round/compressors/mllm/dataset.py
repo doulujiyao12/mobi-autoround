@@ -49,7 +49,7 @@ def register_dataset(name_list):
 
 
 @register_dataset(
-    "liuhaotian/llava,liuhaotian/llava_conv_58k,liuhaotian/llava_instruct_80k,liuhaotian/llava_instruct_150k,/home/ma-user/modelarts/user-job-dir/code2/data/mobiagent-sft-1126-sharegpt/mixed.json,/home/ma-user/modelarts/user-job-dir/code2/data/mobiagent-sft-1126-sharegpt/mobimind_decider_train.json,/data/fengdahu/tmp/mixed.json, /data/fengdahu/tmp/dataset_calib1208/mobimind_calibration_20k.json"
+    "liuhaotian/llava,liuhaotian/llava_conv_58k,liuhaotian/llava_instruct_80k,liuhaotian/llava_instruct_150k,/home/ma-user/modelarts/user-job-dir/code2/data/mobiagent-sft-1126-sharegpt/mixed.json,/home/ma-user/modelarts/user-job-dir/code2/data/mobiagent-sft-1126-sharegpt/mobimind_decider_train.json,/data/fengdahu/tmp/mixed.json, /data/fengdahu/tmp/dataset_calib1208/mobimind_calibration_20k.json, /data/fengdahu/tmp/dataset_calib0108/mobimind_calibration_20k.json, /data/fengdahu/tmp/dataset_calib0128_v2/mobimind_calibration_20k.json"
 )
 class LlavaDataset(Dataset):
     """Dataset for supervised fine-tuning."""
@@ -62,7 +62,7 @@ class LlavaDataset(Dataset):
     }
     _COCO_DATA_URL = "http://images.cocodataset.org/train2017/"
     IMAGE_TOKEN = "<image>"
-    MAX_SUPPORT_SEQLEN = 512
+    MAX_SUPPORT_SEQLEN = 4096
 
     def __init__(
         self,
