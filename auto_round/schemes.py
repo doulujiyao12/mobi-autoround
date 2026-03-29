@@ -165,6 +165,19 @@ W8A16 = QuantizationScheme.from_dict(
     }
 )
 
+W8A8 = QuantizationScheme.from_dict(
+    {
+        "bits": 8,
+        "sym": True,
+        "group_size": 128,
+        "data_type": "int",
+        "act_bits": 8,
+        "act_sym": True,
+        "act_dynamic": True,
+        "act_data_type": "int",
+    }
+)
+
 MXFP4 = QuantizationScheme.from_dict(
     {
         "bits": 4,
@@ -249,6 +262,7 @@ PRESET_SCHEMES = {
     "W2A16": W2A16,
     "W3A16": W3A16,
     "W8A16": W8A16,
+    "W8A8": W8A8,
     "MXFP4": MXFP4,
     "MXFP8": MXFP8,
     "NVFP4": NVFP4,

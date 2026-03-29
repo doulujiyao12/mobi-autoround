@@ -184,8 +184,8 @@ def pack_layer(layer_name, model, backend, device=None):
     if type(layer) not in SUPPORTED_LAYER_TYPES:  ##already packed
         return
 
-    if int(layer.act_bits) <= 8:
-        return pack_qact_layer(layer_name, model)
+    # if int(layer.act_bits) <= 8:
+    #     return pack_qact_layer(layer_name, model)
 
     if not check_to_quantized(layer):
         return

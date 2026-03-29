@@ -949,6 +949,12 @@ class BaseCompressor(object):
                     is_mx_fp(self.act_data_type) or (is_nv_fp(self.act_data_type) and "static_gs" in self.act_data_type)
                 ):
                     pass
+                elif format == "auto_round:auto_gptq":
+                    logger.warning(
+                        "Exporting to auto_gptq with activation quantization. "
+                        "The exported model will ONLY save quantized weights and be loaded as W8A16 at inference."
+                    )
+                    pass
                 elif format != "fake":
                     logger.warning(
                         "Currently only support to export auto_round format quantized model"
