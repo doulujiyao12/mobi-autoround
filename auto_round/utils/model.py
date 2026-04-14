@@ -658,10 +658,16 @@ def get_block_names(model, quant_vision=False):
         block_names = []
         target_modules = []
         vision_blocks_tuple = ("vision", "visual", "image", "img")
+        # ModuleLists that are not standard transformer blocks and should be skipped
+        skip_vision_modulelist = ("merger", "projector", "connector", "adapter")
         target_modules = _search_block("", model)
 
         for i, target_m in enumerate(target_modules):
-            if quant_vision or all(key not in target_m[0].lower() for key in (vision_blocks_tuple)):
+            module_path_lower = target_m[0].lower()
+            # Skip non-standard vision ModuleLists (mergers, projectors, etc.)
+            if any(key in module_path_lower for key in skip_vision_modulelist):
+                continue
+            if quant_vision or all(key not in module_path_lower for key in (vision_blocks_tuple)):
                 block_names.append([])
                 for n, m in target_m[1].named_children():
                     block_names[-1].append(target_m[0] + "." + n)

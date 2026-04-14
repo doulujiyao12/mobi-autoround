@@ -14,7 +14,7 @@
 import auto_round.modelling as auto_round_modelling
 from auto_round.utils import LazyImport, logger, unsupported_meta_device
 
-mllms_with_limited_bs = ("llava", "qwen2_vl", "phi3_v", "mllama")  # Limitations on batch_size
+mllms_with_limited_bs = ("llava", "qwen2_vl", "qwen3_vl", "phi3_v", "mllama")  # Limitations on batch_size
 
 SUPPORT_ONLY_TEXT_MODELS = [
     "phi3_v",
