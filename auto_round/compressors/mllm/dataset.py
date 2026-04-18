@@ -44,12 +44,13 @@ def register_dataset(name_list):
     def register(dataset):
         for name in name_list.replace(" ", "").split(","):
             MLLM_DATASET[name] = dataset
+        return dataset
 
     return register
 
 
 @register_dataset(
-    "liuhaotian/llava,liuhaotian/llava_conv_58k,liuhaotian/llava_instruct_80k,liuhaotian/llava_instruct_150k,/home/ma-user/modelarts/user-job-dir/code2/data/mobiagent-sft-1126-sharegpt/mixed.json,/home/ma-user/modelarts/user-job-dir/code2/data/mobiagent-sft-1126-sharegpt/mobimind_decider_train.json,/data/fengdahu/tmp/mixed.json, /data/fengdahu/tmp/dataset_calib1208/mobimind_calibration_20k.json, /data/fengdahu/tmp/dataset_calib0108/mobimind_calibration_20k.json, /data/fengdahu/tmp/dataset_calib0128_v2/mobimind_calibration_20k.json"
+    "liuhaotian/llava,liuhaotian/llava_conv_58k,liuhaotian/llava_instruct_80k,liuhaotian/llava_instruct_150k"
 )
 class LlavaDataset(Dataset):
     """Dataset for supervised fine-tuning."""
@@ -234,13 +235,14 @@ def get_mllm_dataloader(
         )
 
     if os.path.isfile(dataset) or dataset in MLLM_DATASET.keys():
-        if seqlen > MLLM_DATASET[dataset].MAX_SUPPORT_SEQLEN:
+        dataset_cls = MLLM_DATASET.get(dataset, LlavaDataset)
+        if seqlen > dataset_cls.MAX_SUPPORT_SEQLEN:
             logger.warning(
                 f"seqlen({seqlen}) is greater than the maximum length supported by the {dataset},"
-                f" reset to {MLLM_DATASET[dataset].MAX_SUPPORT_SEQLEN}"
+                f" reset to {dataset_cls.MAX_SUPPORT_SEQLEN}"
             )
             seqlen = 512
-        dataset = MLLM_DATASET[dataset](
+        dataset = dataset_cls(
             template, model, tokenizer, dataset, extra_data_dir, seqlen=seqlen, truncation=truncation, nsamples=nsamples
         )
 
