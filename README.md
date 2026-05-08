@@ -2,7 +2,7 @@
 
 [快速开始：跳转到推荐命令](#3-推荐命令)
 
-本文档面向基于auto-round[https://github.com/intel/auto-round](https://github.com/intel/auto-round)进行二次开发，增加视觉模块量化相关的新功能、使用方式和当前限制。
+本仓库基于[intel/auto-round](https://github.com/intel/auto-round)进行二次开发，增加视觉模块量化相关的新功能、使用方式和当前限制。
 
 当前适配模型：
 
@@ -221,7 +221,7 @@ pip install -e .
 
 ### 3.1 推荐一：主干 W4A16，视觉块 W8A16
 
-这是当前最稳妥、最适合导出 `auto_gptq` 的方案。
+尽可能保留视觉头高精度，也可以考虑视觉头不量化，不添加--quant_nontext_module。
 
 ```bash
 CUDA_VISIBLE_DEVICES=6 auto_round \
