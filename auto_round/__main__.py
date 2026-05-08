@@ -298,6 +298,18 @@ class BasicArgumentParser(argparse.ArgumentParser):
             "Useful for preserving critical layers. Separate multiple names with commas.",
         )
         scheme.add_argument(
+            "--layer_config",
+            default=None,
+            type=str,
+            help="Per-layer quantization overrides. Accepts either a path to a JSON file "
+            "or an inline JSON string. Keys are regex patterns (matched with re.search against "
+            "full layer names); values are scheme preset names (e.g. 'W8A8') or dicts with "
+            "quantization fields (bits, group_size, sym, data_type, act_bits, ...). "
+            "Example JSON: "
+            '{"model\\\\.visual\\\\.blocks\\\\..*": {"bits": 8, "group_size": -1, '
+            '"act_bits": 8, "act_sym": true, "act_dynamic": true, "act_data_type": "int"}}',
+        )
+        scheme.add_argument(
             "--static_kv_dtype",
             default=None,
             type=str,
@@ -589,6 +601,25 @@ def tune(args):
     extra_config.diffusion_config = diffusion_config
 
     layer_config = {}
+
+    if getattr(args, "layer_config", None):
+        import json
+
+        raw = args.layer_config
+        if os.path.isfile(raw):
+            with open(raw, "r") as f:
+                layer_config = json.load(f)
+        else:
+            try:
+                layer_config = json.loads(raw)
+            except json.JSONDecodeError as e:
+                raise ValueError(
+                    f"--layer_config must be either a path to a JSON file or a valid JSON string. "
+                    f"Got: {raw[:200]}... Parse error: {e}"
+                )
+        if not isinstance(layer_config, dict):
+            raise ValueError(f"--layer_config must decode to a dict, got {type(layer_config)}")
+        logger.info(f"loaded layer_config with {len(layer_config)} override pattern(s): {list(layer_config.keys())}")
 
     if args.avg_bits is not None:
         if args.options is None:

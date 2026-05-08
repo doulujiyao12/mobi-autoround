@@ -1,0 +1,9 @@
+{
+  "model\\.visual\\.blocks\\..*": {
+    "bits": 8,
+    "group_size": 32,
+    "sym": true,
+    "data_type": "int",
+    "act_bits": 16
+  }
+}

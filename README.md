@@ -1,344 +1,406 @@
-<div align="center">
+# AutoRound Visual Quantization Guide
 
+[快速开始：跳转到推荐命令](#3-推荐命令)
 
+本文档面向基于auto-round[https://github.com/intel/auto-round](https://github.com/intel/auto-round)进行二次开发，增加视觉模块量化相关的新功能、使用方式和当前限制。
 
-<p align="center">
-  <img src="docs/imgs/AutoRound.png" alt="AutoRound Overview" width="20%">
-</p>
+当前适配模型：
 
+1. Qwen3-VL / 类 Qwen3-VL 模型
+   - 语言主干使用 `W4A16`
+   - 视觉 ViT 使用单独的 `W8A8` 或 `W8A16`
+2. Qwen3-VL 全模型 `W4A16`
+3. 全模型 `W8A8`
 
-<h3> Advanced Quantization Algorithm for LLMs</h3>
+如果你只关心如何直接跑命令，可以直接看“推荐命令”一节。
 
-[![python](https://img.shields.io/badge/python-3.10%2B-blue)](https://github.com/intel/auto-round)
-[![version](https://img.shields.io/badge/release-0.9.1-green)](https://github.com/intel/auto-round)
-[![license](https://img.shields.io/badge/license-Apache%202-9C27B0)](https://github.com/intel/auto-round/blob/main/LICENSE)
-<a href="https://huggingface.co/Intel">
-<img alt="Model Checkpoints" src="https://img.shields.io/badge/%F0%9F%A4%97%20HF-Models-F57C00">
-</a>
----
-<div align="left">
+## 1. 本仓库修改了什么？
 
-## 🚀 What is AutoRound?
+相对主线，本仓库围绕视觉模块量化新增了几项关键能力：
 
-AutoRound is an advanced quantization toolkit designed for Large Language Models (LLMs) and Vision-Language Models (VLMs). 
-It achieves high accuracy at ultra-low bit widths (2–4 bits) with minimal tuning by leveraging sign-gradient descent and providing broad hardware compatibility. 
-See our [paper](https://arxiv.org/pdf/2309.05516) for more details. For usage instructions, please refer to the [User Guide](./docs/step_by_step.md).
+### 1.1 新增 `W8A8` 预置量化方案
 
-<p align="center">
-  <img src="docs/imgs/autoround_overview.png" alt="AutoRound Overview" width="80%">
-</p>
-
-
-## 🆕 What's New
-
-* [2025/11] AutoRound has landed in **LLM-Compressor**: [*Usage*](https://github.com/vllm-project/llm-compressor/tree/main/examples/autoround/README.md).
-
-* [2025/11] An **enhanced GGUF** quantization algorithm is available via `--enable_alg_ext`: [*Accuracy*](./docs/gguf_alg_ext_acc.md).
-
-* [2025/10] AutoRound has been integrated into **SGLang**: [*Usage*](), [*LMSYS Blog*](https://lmsys.org/blog/2025-11-13-AutoRound/), [*X post*](https://x.com/lmsysorg/status/1991977019220148650?s=20), [*Linkedin*](https://www.linkedin.com/feed/update/urn:li:activity:7397742859354857472).
-
-* [2025/10] A **mix precision** algorithm is available to generate schemes in minutes: [*Usage*](https://github.com/intel/auto-round/blob/main/docs/step_by_step.md#autoscheme),  [*Accuracy*](./docs/auto_scheme_acc.md).
-
-* [2025/09] **MXFP4** and **NVFP4** dtypes is available: [*Accuracy*](./docs/mxnv_acc.md).
-
-* [2025/08] An **improved INT2** algorithm is available via `--enable_alg_ext`: [*Accuracy*](./docs/alg_202508.md)
-
-* [2025/07] **GGUF** format is supported: [*Usage*](./docs/step_by_step.md#gguf-format). 
-
-* [2025/05] AutoRound has been integrated into **vLLM**: [*Usage*](https://docs.vllm.ai/en/latest/features/quantization/auto_round/), [*Blog*](https://medium.com/@NeuralCompressor/accelerating-vllm-and-sglang-deployment-using-autoround-45fdc0b2683e).
-
-* [2025/05] AutoRound has been integrated into **Transformers**: [*Blog*](https://huggingface.co/blog/autoround).
-
-* [2025/03] The INT2-mixed **DeepSeek-R1** model (~200GB) retains 97.9% accuracy: [*Model*]((https://huggingface.co/OPEA/DeepSeek-R1-int2-mixed-sym-inc)).
-
-
-## ✨ Key Features
-
-
-✅ **Superior Accuracy**
-Delivers strong performance even at 2–3 bits [example models](https://huggingface.co/collections/OPEA/2-3-bits-67a5f0bc6b49d73c01b4753b), with leading results at 4 bits [benchmark](https://huggingface.co/spaces/Intel/low_bit_open_llm_leaderboard).
-
-✅ **Ecosystem Integration**
-Seamlessly works with **Transformers, vLLM, SGLang** and more.
-
-✅ **Multiple Formats Export**
-Support **AutoRound, AutoAWQ, AutoGPTQ, and GGUF** for maximum compatibility. Details are shown in [export formats](https://github.com/intel/auto-round/blob/main/docs/step_by_step.md#supported-export-formats)
-
-✅ **Fast Mixed Bits/Dtypes Scheme Generation**
-Automatically configure in minutes, with about 1.1X-1.5X the model’s BF16 RAM size as overhead. Accuracy [results](./docs/auto_scheme_acc.md) and [user guide](https://github.com/intel/auto-round/blob/main/docs/step_by_step.md#autoscheme).
-
-✅ **Optimized Round-to-Nearest Mode**
-Use `--iters 0` for fast quantization with some accuracy drop for 4 bits. Details are shown in [opt_rtn mode](https://github.com/intel/auto-round/blob/main/docs/step_by_step.md#opt-rtn-mode)
-
-✅ **Affordable Quantization Cost**
-Quantize 7B models in about 10 minutes on a single GPU. Details are shown in [quantization costs](https://github.com/intel/auto-round/blob/main/docs/step_by_step.md#quantization-costs)
-
-✅ **10+ VLMs Support**
-Out-of-the-box quantization for 10+ vision-language models [example models](https://huggingface.co/collections/OPEA/vlms-autoround-675bc712fdd6a55ebaf11bfa), [support matrix](https://github.com/intel/auto-round/tree/main/auto_round/mllm#support-matrix)
-
-✅ **Multiple Recipes**
-Choose from `auto-round-best`, `auto-round`, and `auto-round-light` to suit your needs. Details are shown in [quantization recipes](https://github.com/intel/auto-round/blob/main/docs/step_by_step.md#recipe-recommendation)
-
-✅ Advanced Utilities
-Includes [multiple gpus quantization](https://github.com/intel/auto-round/blob/main/docs/step_by_step.md#devicemulti-gpu-setting-in-quantization), [multiple calibration datasets](https://github.com/intel/auto-round/blob/main/docs/step_by_step.md#default-dataset) and support for [10+ runtime backends](https://github.com/intel/auto-round/blob/main/docs/step_by_step.md#specify-inference-backend).
-
-✅ Beyond weight only quantization. We are actively expanding support for additional datatypes such as **MXFP**, NVFP, W8A8, and more.
-
-
-## Installation
-
-### Install from pypi
+现在可以直接使用：
 
 ```bash
-# CPU/Intel GPU/CUDA
-pip install auto-round
-
-# HPU
-pip install auto-round-lib
+--scheme W8A8
 ```
 
-<details>
-  <summary>Build from Source</summary>
+其含义是：
 
-  ```bash
-  # CPU/Intel GPU/CUDA
-  pip install .
+- 权重 `8bit`
+- 激活 `8bit`
+- 对称量化 `sym=True`
+- 权重数据类型 `int`
+- 激活数据类型 `int`
+- 激活动态量化 `act_dynamic=True`
 
-  # HPU
-  python setup.py install lib
-  ```
+这使得“全模型 W8A8”以及“只给视觉层配置 W8A8”都可以直接表达。
 
-</details>
+### 1.2 新增 `--layer_config`，支持按层或按正则覆盖量化策略
 
-## Model Quantization (CPU/Intel GPU/Gaudi/CUDA)
+现在 `--layer_config` 支持两种写法：
 
-### CLI Usage
-The full list of supported arguments is provided by calling `auto-round -h` on the terminal.
+1. 传 JSON 文件路径
+2. 直接传 JSON 字符串
 
-> **ModelScope is supported for model downloads, simply set `AR_USE_MODELSCOPE=1`.**
+配置的 key 会被当作正则，使用 `re.search` 去匹配完整层名。也就是说，你可以只覆盖视觉层，而主干仍然沿用全局 `--scheme`。
+
+例如：
+
+```json
+{
+  "model\\.visual\\.blocks\\..*": {
+    "bits": 8,
+    "group_size": 32,
+    "sym": true,
+    "data_type": "int",
+    "act_bits": 16
+  }
+}
+```
+
+这表示：
+
+- 默认方案仍由全局 `--scheme` 决定
+- 但凡匹配 `model.visual.blocks.*` 的层，都改成单独配置
+
+这正是“主干 W4A16，视觉 ViT 单独 W8A8 / W8A16”的核心能力。
+
+### 1.3 `layer_config` 会自动触发视觉模块量化路径
+
+在 MLLM/VLM 场景下，主线默认更多是“只量化文本模块”。
+
+当前仓库，如果：
+
+- 你传了 `--layer_config`
+- 且其中有匹配视觉模块关键字的配置
+- 且这些配置确实是要量化的配置（`bits <= 8` 或 `act_bits <= 8`）
+
+那么内部会自动把模型当作“需要量化 non-text module”处理。
+
+也就是说，下面两种方式都能进入视觉模块量化路径：
 
 ```bash
-auto-round \
-    --model Qwen/Qwen3-0.6B \
-    --scheme "W4A16" \
-    --format "auto_round" \
-    --output_dir ./tmp_autoround
+--quant_nontext_module
+```
+
+或者：
+
+```bash
+--layer_config ./visual_w8a16_groupsize32.json
+```
+
+推荐仍然显式保留 `--quant_nontext_module`，这样命令语义最清晰。
+
+### 1.4 视觉 block 识别更鲁棒
+
+对 VLM block 搜索逻辑做了调整：
+
+- 默认会跳过 `merger`
+- 跳过 `projector`
+- 跳过 `connector`
+- 跳过 `adapter`
+
+这些模块里常见的是投影层、连接层、适配层，不一定适合按“标准 transformer block”方式整块量化。这样做的目的，是让视觉 block 识别更稳定，减少误把非标准模块加入 block 级量化流程的概率。
+
+如果你后面明确想覆盖这些层，更推荐在 `layer_config` 里用正则单独指定。
+
+### 1.5 Qwen3-VL 会自动限制 `batch_size=1`
+
+把 `qwen3_vl` 加入了受限批大小列表。
+
+原因是多模态输入在拼接时更容易出现 shape mismatch。实际行为是：
+
+- 如果你给 Qwen3-VL 设了 `batch_size > 1`
+- 内部会自动改成 `batch_size=1`
+- 同时把原来的 batch 折算进 `gradient_accumulate_steps`
+
+因此你当前命令中的：
+
+```bash
+--batch_size 1 --gradient_accumulate_steps 8
+```
+
+是合理且推荐的。
+
+### 1.6 本地多模态校准集支持
+
+去掉了本地绝对路径硬编码进数据集注册表的做法，改成：
+
+- 只要 `--dataset` 是本地 JSON 文件
+- 就按通用 `LlavaDataset` 路径去读
+
+因此你现在像下面这样直接传本地校准集是成立的：
+
+```bash
+--dataset your/model/calibration.json
+```
+
+## 2. 参数说明
+
+### 2.1 `--quant_nontext_module`
+
+作用：
+
+- 开启视觉模块、音频模块、视频模块等非文本模块量化
+
+对 Qwen3-VL 场景来说，主要就是：
+
+- 让 `model.visual.*` 这类模块参与量化
+
+### 2.2 `--layer_config`
+
+作用：
+
+- 覆盖全局 `--scheme`
+- 可以只改视觉层，不影响语言主干
+
+支持的 value 有两类：
+
+1. 预置方案名字，例如：
+
+```json
+{
+  "model\\.visual\\.blocks\\..*": "W8A8"
+}
+```
+
+2. 显式字典，例如：
+
+```json
+{
+  "model\\.visual\\.blocks\\..*": {
+    "bits": 8,
+    "group_size": 32,
+    "sym": true,
+    "data_type": "int",
+    "act_bits": 8,
+    "act_sym": true,
+    "act_dynamic": true,
+    "act_data_type": "int"
+  }
+}
+```
+
+### 2.3 `--scheme`
+
+全局默认量化方案。
+
+当你同时传了：
+
+- `--scheme W4A16`
+- `--layer_config ./visual_w8a16_groupsize32.json`
+
+则语义是：
+
+- 默认所有层走 `W4A16`
+- 被 `layer_config` 命中的层，按局部配置覆盖
+
+### 2.4 `--dataset`
+
+你的校准集是本地 JSON 文件时，直接传路径即可。
+
+对于视觉模块量化，要注意：
+
+- 数据里需要带图文样本
+- 不能只给纯文本校准集
+
+否则视觉分支得不到有效校准输入。
+
+
+## 3. 推荐命令
+
+### 3.0 第一步：安装 auto-round 库
+
+在运行下面的命令之前，先在仓库根目录执行：
+
+```bash
+pip install -e .
+```
+
+### 3.1 推荐一：主干 W4A16，视觉块 W8A16
+
+这是当前最稳妥、最适合导出 `auto_gptq` 的方案。
+
+```bash
+CUDA_VISIBLE_DEVICES=6 auto_round \
+  --model your/model/path \
+  --dataset your/model/calibration.json \
+  --batch_size 1 \
+  --gradient_accumulate_steps 8 \
+  --iters 100 \
+  --output_dir your/model/output/path \
+  --format "auto_round:auto_gptq" \
+  --nsamples 128 \
+  --seqlen 1024 \
+  --quant_nontext_module \
+  --layer_config ./visual_w8a16_groupsize32.json
 ```
 
 
-We offer another two recipes, `auto-round-best` and `auto-round-light`, designed for optimal accuracy and improved speed, respectively. Details are as follows.
-<details>
-  <summary>Other Recipes</summary>
 
-  ```bash
-# Best accuracy, 3X slower, low_gpu_mem_usage could save ~20G but ~30% slower
-auto-round-best \
-    --model Qwen/Qwen3-0.6B \
-    --scheme "W4A16" \
-    --low_gpu_mem_usage 
-  ```
+### 3.2 推荐二：主干 W4A16，视觉块真正 W8A8
 
-  ```bash
-# 2-3X speedup, slight accuracy drop at W4 and larger accuracy drop at W2
-auto-round-light \
-    --model Qwen/Qwen3-0.6B \
-    --scheme "W4A16" 
+先准备一个新的配置文件，例如 `visual_w8a8_true.json`：
 
-  ```
-
-  <!-- ```bash
-auto-round-fast \
-# Fast and low memory, 2-3X speedup, slight accuracy drop at W4G128
-    --model Qwen/Qwen3-0.6B \
-    --bits 4 \
-    --group_size 128 \
-  ``` -->
-
-</details>
-
-In conclusion, we recommend using **auto-round for W4A16 and auto-round-best with `enable_alg_ext` for W2A16**. However, you may adjust the
-configuration to suit your specific requirements and available resources.
-
-### API Usage
-
-```python
-from auto_round import AutoRound
-
-# Load a model (supports FP8/BF16/FP16/FP32)
-model_name_or_path = "Qwen/Qwen3-0.6B"
-
-# Available schemes: "W2A16", "W3A16", "W4A16", "W8A16", "NVFP4", "MXFP4" (no real kernels), "GGUF:Q4_K_M", etc.
-ar = AutoRound(model_name_or_path, scheme="W4A16")
-
-# Highest accuracy (4–5× slower).
-# `low_gpu_mem_usage=True` saves ~20GB VRAM but runs ~30% slower.
-# ar = AutoRound(model_name_or_path, nsamples=512, iters=1000, low_gpu_mem_usage=True)
-
-# Faster quantization (2–3× speedup) with slight accuracy drop at W4G128.
-# ar = AutoRound(model_name_or_path, nsamples=128, iters=50, lr=5e-3)
-
-# Supported formats: "auto_round" (default), "auto_gptq", "auto_awq", "llm_compressor", "gguf:q4_k_m", etc.
-ar.quantize_and_save(output_dir="./qmodel", format="auto_round")
+```json
+{
+  "model\\.visual\\.blocks\\..*": {
+    "bits": 8,
+    "group_size": 32,
+    "sym": true,
+    "data_type": "int",
+    "act_bits": 8,
+    "act_sym": true,
+    "act_dynamic": true,
+    "act_data_type": "int"
+  }
+}
 ```
 
-<details>
-<summary>Important Hyperparameters</summary>
+再执行：
 
-##### Quantization Scheme & Configuration
-- **`scheme` (str|dict|AutoScheme)**: The predefined quantization keys, e.g. `W4A16`, `MXFP4`, `NVFP4`, `GGUF:Q4_K_M`. For MXFP4/NVFP4, we recommend exporting to LLM-Compressor format.
-- **`bits` (int)**: Number of bits for quantization (default is `None`). If not None, it will override the scheme setting.
-- **`group_size` (int)**: Size of the quantization group (default is `None`). If not None, it will override the scheme setting.
-- **`sym` (bool)**: Whether to use symmetric quantization (default is `None`). If not None, it will override the scheme setting.
-- **`layer_config` (dict)**: Configuration for layer_wise scheme (default is `None`), mainly for customized mixed schemes.
-
-##### Algorithm Settings
-- **`enable_alg_ext` (bool)**: [Experimental Feature] Only for `iters>0`. Enable algorithm variants for specific schemes (e.g., MXFP4/W2A16) that could bring notable improvements. Default is `False`.
-- **`disable_opt_rtn` (bool)**: Use pure RTN mode for specific schemes (e.g., GGUF and WOQ). Default is `False` (improved RTN enabled).
-
-##### Tuning Process Parameters
-- **`iters` (int)**: Number of tuning iterations (default is `200`). Common values: 0 (RTN mode), 50 (with lr=5e-3 recommended), 1000. Higher values increase accuracy but slow down tuning.
-- **`lr` (float)**: The learning rate for rounding value (default is `None`). When None, it will be set to `1.0/iters` automatically.
-- **`batch_size` (int)**: Batch size for training (default is `8`). 4 is also commonly used.
-
-##### Calibration Dataset
-- **`dataset` (str|list|tuple|torch.utils.data.DataLoader)**: The dataset for tuning (default is `"NeelNanda/pile-10k"`). Supports local JSON files and dataset combinations, e.g. `"./tmp.json,NeelNanda/pile-10k:train,mbpp:train+validation+test"`.
-- **`nsamples` (int)**: Number of samples for tuning (default is `128`).
-- **`seqlen` (int)**: Data length of the sequence for tuning (default is `2048`).
-
-##### Device/Speed Configuration
-- **`enable_torch_compile` (bool)**: If no exception is raised, typically we recommend setting it to True for faster quantization with lower resource.
-- **`low_gpu_mem_usage` (bool)**: Whether to offload intermediate features to CPU at the cost of ~20% more tuning time (default is `False`).
-- **`low_cpu_mem_usage` (bool)**: [Experimental Feature]Whether to enable saving immediately to reduce ram usage (default is `False`).
-- **`device_map` (str|dict|int)**: The device to be used for tuning, e.g., `auto`, "cpu"`, `"cuda"`, `"0,1,2"` (default is `'0'`). When using "auto", it will try to use all available GPUs.
-
-</details>
-
-### Adaptive Bits/Dtype Usage 
-AutoScheme provides an automatic algorithm to generate adaptive mixed bits/data-type quantization recipes.
-Please refer to the [user guide](https://github.com/intel/auto-round/blob/main/docs/step_by_step.md#autoscheme) for more details on AutoScheme.
-~~~python
-from auto_round import AutoRound, AutoScheme
-
-model_name = "Qwen/Qwen3-8B"
-avg_bits = 3.0
-scheme = AutoScheme(avg_bits=avg_bits, options=("GGUF:Q2_K_S", "GGUF:Q4_K_S"), ignore_scale_zp_bits=True)
-layer_config = {"lm_head": "GGUF:Q6_K"}
-
-# Change iters to 200 for non-GGUF schemes
-ar = AutoRound(model=model_name, scheme=scheme, layer_config=layer_config, iters=0)
-ar.quantize_and_save()
-~~~
-
-<details>
-<summary>Important Hyperparameters of AutoScheme</summary>
-
-
-##### AutoScheme Hyperparameters
-
-- **`avg_bits` (float)**: Target average bit-width for the entire model. Only quantized layers are included in the average bit calculation.  
-- **`options` (str | list[str] | list[QuantizationScheme])**: Candidate quantization schemes to choose from. It can be a single comma-separated string (e.g., `"W4A16,W2A16"`), a list of strings (e.g., `["W4A16", "W2A16"]`), or a list of `QuantizationScheme` objects.  
-- **`ignore_scale_zp_bits` (bool)**: Only supported in API usage. Determines whether to exclude the bits of scale and zero-point from the average bit-width calculation (default: `False`).  
-- **`shared_layers` (Iterable[Iterable[str]], optional)**: Only supported in API usage. Defines groups of layers that share quantization settings.  
-- **`batch_size` (int, optional)**: Only supported in API usage. Can be set to `1` to reduce VRAM usage at the expense of longer tuning time.  
-
-</details>
-
-### API Usage for VLMs
-
-If you encounter issues during quantization, try setting iters=0 (to enable RTN) and group_size=32 for better
-results.
-
-
-<details>
-  <summary>Click to expand</summary>
-
-**This feature is experimental and may be subject to changes**.
-
-By default, AutoRound only quantize the text module of VLMs and uses `NeelNanda/pile-10k` for calibration. To
-quantize the entire model, you can enable `quant_nontext_module` by setting it to True, though support for this feature
-is limited. For more information, please refer to the AutoRound [readme](./auto_round/mllm/README.md).
-
-```python
-from auto_round import AutoRound
-
-# Load the model
-model_name_or_path = "Qwen/Qwen2.5-VL-7B-Instruct"
-# Quantize the model
-ar = AutoRound(model_name_or_path, scheme="W4A16")
-output_dir = "./qmodel"
-ar.quantize_and_save(output_dir)
+```bash
+CUDA_VISIBLE_DEVICES=6 auto_round \
+  --model your/model/path \
+  --dataset your/model/calibration.json \
+  --batch_size 1 \
+  --gradient_accumulate_steps 8 \
+  --iters 100 \
+  --output_dir your/model/output/path \
+  --format "auto_round:auto_gptq" \
+  --nsamples 128 \
+  --seqlen 1024 \
+  --quant_nontext_module \
+  --layer_config ./visual_w8a16_groupsize32.json
 ```
 
-</details>
+注意：
 
+- 这能让视觉层在校准阶段按 `W8A8` 配置处理
+- 但 `auto_gptq` 导出仍不会把激活 8bit 完整保留下来
 
+### 3.3 推荐三：全模型 W4A16
 
-## Model Inference
-
-### vLLM (CPU/Intel GPU/CUDA)
-```python
-from vllm import LLM, SamplingParams
-
-prompts = [
-    "Hello, my name is",
-]
-sampling_params = SamplingParams(temperature=0.6, top_p=0.95)
-model_name = "Intel/DeepSeek-R1-0528-Qwen3-8B-int4-AutoRound"
-llm = LLM(model=model_name)
-
-outputs = llm.generate(prompts, sampling_params)
-
-for output in outputs:
-    prompt = output.prompt
-    generated_text = output.outputs[0].text
-    print(f"Prompt: {prompt!r}, Generated text: {generated_text!r}")
+```bash
+CUDA_VISIBLE_DEVICES=6 auto_round \
+  --model your/model/path \
+  --dataset your/model/calibration.json \
+  --batch_size 1 \
+  --gradient_accumulate_steps 8 \
+  --iters 100 \
+  --output_dir your/model/output/path \
+  --format "auto_round:auto_gptq" \
+  --nsamples 128 \
+  --seqlen 1024 \
+  --quant_nontext_module
 ```
 
+### 3.4 推荐四：全模型 W8A8 实验
 
-### SGLang (Intel GPU/CUDA)
-**Please note that support for the MoE models and visual language models is currently limited.**
-
-```python
-import sglang as sgl
-
-llm = sgl.Engine(model_path="Intel/DeepSeek-R1-0528-Qwen3-8B-int4-AutoRound")
-prompts = [
-    "Hello, my name is",
-]
-sampling_params = {"temperature": 0.6, "top_p": 0.95}
-
-outputs = llm.generate(prompts, sampling_params)
-for prompt, output in zip(prompts, outputs):
-    print(f"Prompt: {prompt}\nGenerated text: {output['text']}")
+```bash
+CUDA_VISIBLE_DEVICES=7 auto_round \
+  --model your/model/path \
+  --dataset your/model/calibration.json \
+  --batch_size 1 \
+  --gradient_accumulate_steps 8 \
+  --iters 200 \
+  --scheme W8A8 \
+  --output_dir your/model/output/path \
+  --format "auto_round:auto_gptq" \
+  --nsamples 128 \
+  --seqlen 1024 \
+  --quant_nontext_module
 ```
 
+适合做实验对比，不建议直接把导出结果表述成“推理端已经完全支持真实全模型 W8A8”。
 
-### Transformers (CPU/Intel GPU/Gaudi/CUDA)
+## 4. `layer_config` 示例
 
-AutoRound supports 10+ backends and automatically selects the best available backend based on the installed libraries and prompts the user to
-install additional libraries when a better backend is found.
+### 4.1 视觉块 W8A16，group_size=32
 
-**Please avoid manually moving the quantized model to a different device** (e.g., model.to('cpu')) during inference, as
-this may cause unexpected exceptions.
+文件：`visual_w8a16_groupsize32.json`
 
-The support for Gaudi device is limited.
-
-```python
-from transformers import AutoModelForCausalLM, AutoTokenizer
-
-model_name = "Intel/DeepSeek-R1-0528-Qwen3-8B-int4-AutoRound"
-model = AutoModelForCausalLM.from_pretrained(model_name, device_map="auto", torch_dtype="auto")
-tokenizer = AutoTokenizer.from_pretrained(model_name)
-text = "There is a girl who likes adventure,"
-inputs = tokenizer(text, return_tensors="pt").to(model.device)
-print(tokenizer.decode(model.generate(**inputs, max_new_tokens=50)[0]))
+```json
+{
+  "model\\.visual\\.blocks\\..*": {
+    "bits": 8,
+    "group_size": 32,
+    "sym": true,
+    "data_type": "int",
+    "act_bits": 16
+  }
+}
 ```
 
-## Acknowledgement
-Special thanks to open-source low precision libraries such as AutoGPTQ, AutoAWQ, GPTQModel, Triton, Marlin, and ExLLaMAV2 for providing low-precision CUDA kernels, which are leveraged in AutoRound.
+### 4.2 视觉块 W8A8，group_size=32
 
-> **Note**:
-> For all publications/events, please view [Publication List](./docs/publication_list.md).
+建议新建：
 
-## 🌟 Support Us
-If you find AutoRound helpful, please ⭐ star the repo and share it with your community!
+```json
+{
+  "model\\.visual\\.blocks\\..*": {
+    "bits": 8,
+    "group_size": 32,
+    "sym": true,
+    "data_type": "int",
+    "act_bits": 8,
+    "act_sym": true,
+    "act_dynamic": true,
+    "act_data_type": "int"
+  }
+}
+```
+
+### 4.3 如果想按更大范围匹配视觉模块
+
+例如：
+
+```json
+{
+  "model\\.visual\\..*": "W8A8"
+}
+```
+
+这样会覆盖更多视觉子模块。但范围越大，越容易把一些非标准层一起带进去，因此更推荐优先从：
+
+```json
+"model\\.visual\\.blocks\\..*"
+```
+
+这类更保守的正则开始。
+
+## 5. 常见问题
+
+### 5.1 为什么视觉量化必须 `batch_size=1`
+
+因为多模态样本中：
+
+- 文本长度不同
+- 图像 patch / feature 组织方式不同
+- 某些模型 forward 的拼接逻辑对 batch 更敏感
+
+所以更容易出现 concat mismatch。本仓库已经把 Qwen3-VL 加入自动限制逻辑，建议继续保持：
+
+```bash
+--batch_size 1 --gradient_accumulate_steps 8
+```
+
+### 5.2 为什么我设了 `W8A8`，最后导出看起来不像真 W8A8
+
+因为你导出的是：
+
+```bash
+--format auto_round:auto_gptq
+```
+
+这个格式当前重点还是权重量化导出，不会完整保留激活量化推理信息。
+
+## 6. 致谢
+
+本仓库基于 [intel/auto-round](https://github.com/intel/auto-round) 进行二次开发，感谢上游项目提供的基础能力与持续支持。
+
+
+
+
