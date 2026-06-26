@@ -168,6 +168,7 @@ class MLLMCompressor(BaseCompressor):
 
         extra_data_dir = kwargs.pop("extra_data_dir", None)
         template = kwargs.pop("template", None)
+        random_sample = kwargs.pop("random_sample", False)
         model_dtype = kwargs.pop("model_dtype", None)
 
         to_quant_block_names: Union[str, list, None] = kwargs.pop("to_quant_block_names", None)
@@ -187,6 +188,7 @@ class MLLMCompressor(BaseCompressor):
         if to_quant_block_names is None:
             to_quant_block_names = extract_block_names_to_str(self.quant_block_list)
         self.extra_data_dir = extra_data_dir
+        self.random_sample = random_sample
         self.quant_nontext_module = quant_nontext_module
         self.processor = processor
         self.image_processor = image_processor
@@ -316,6 +318,7 @@ class MLLMCompressor(BaseCompressor):
                 nsamples=self.nsamples,
                 gradient_accumulate_steps=self.gradient_accumulate_steps,
                 quant_nontext_module=self.quant_nontext_module,
+                random_sample=self.random_sample,
             )
         else:
             self.dataloader = self.dataset

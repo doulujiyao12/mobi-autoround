@@ -485,6 +485,7 @@ class AutoRoundMLLM(MLLMCompressor):
         extra_data_dir: The path of extra data such as images, audio and videos.
         template: The path or name of template used to specify process for different MLLMs.
         quant_nontext_module: Whether to quantize nontext module.
+        random_sample: Whether to randomly sample multimodal calibration data after length filtering.
         enable_quanted_input (bool): Whether to use quantized input data (default is True).
         enable_minmax_tuning (bool): Whether to enable min-max tuning (default is True).
         lr (float): The learning rate (default is 0.005).
@@ -544,6 +545,7 @@ class AutoRoundMLLM(MLLMCompressor):
         device_map: Union[str, torch.device, int, dict] = 0,
         enable_torch_compile: bool = False,
         seed: int = 42,
+        random_sample: bool = False,
         **kwargs,
     ):
         super().__init__(
@@ -565,6 +567,7 @@ class AutoRoundMLLM(MLLMCompressor):
             device_map=device_map,
             enable_torch_compile=enable_torch_compile,
             seed=seed,
+            random_sample=random_sample,
             **kwargs,
         )
 

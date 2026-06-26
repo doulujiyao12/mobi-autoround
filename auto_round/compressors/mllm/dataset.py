@@ -14,6 +14,7 @@
 
 import json
 import os
+import random
 from typing import Dict
 
 import torch
@@ -76,6 +77,8 @@ class LlavaDataset(Dataset):
         padding=True,
         truncation=True,
         nsamples=512,
+        random_sample=False,
+        seed=42,
     ) -> None:
         super().__init__()
         self.model = model
@@ -100,6 +103,8 @@ class LlavaDataset(Dataset):
                 raise KeyError(f"{dataset_path} is not support, we support {self.LLAVA_DATASET.keys()}.")
 
         self.seqlen = seqlen
+        self.random_sample = random_sample
+        self.seed = seed
         self.questions = self.check(self.questions, self.seqlen, nsamples)
         self.padding = padding
         self.truncation = truncation
@@ -115,20 +120,41 @@ class LlavaDataset(Dataset):
             self.image_fold = image_fold
 
     def check(self, questions, word_len, nsamples):
+        def _get_str_len(source):
+            str_len = 0
+            for text in source["conversations"]:
+                if self.IMAGE_TOKEN in text["value"]:
+                    text["value"] = self.IMAGE_TOKEN + text["value"].replace(self.IMAGE_TOKEN, "")
+                str_len += len(text["value"].split(" "))
+            return str_len
+
         def _check(questions, min_word_len, max_word_len, nsamples):
             new_questions = []
             max_len = 0
-            for source in questions:
-                str_len = 0
-                for text in source["conversations"]:
-                    if self.IMAGE_TOKEN in text["value"]:
-                        text["value"] = self.IMAGE_TOKEN + text["value"].replace(self.IMAGE_TOKEN, "")
-                    str_len += len(text["value"].split(" "))
+            candidates = []
+            for idx, source in enumerate(questions):
+                str_len = _get_str_len(source)
                 if str_len > max_len:
                     max_len = str_len
                 if min_word_len <= str_len < max_word_len:
-                    new_questions.append(source)
+                    if self.random_sample:
+                        candidates.append((idx, source))
+                    else:
+                        new_questions.append(source)
+                        if len(new_questions) >= nsamples:
+                            return new_questions
+            if self.random_sample and candidates:
+                candidate_count = len(candidates)
+                if len(candidates) > nsamples:
+                    rng = random.Random(self.seed + int(min_word_len))
+                    candidates = rng.sample(candidates, nsamples)
+                    candidates = sorted(candidates, key=lambda item: item[0])
+                new_questions = [source for _, source in candidates]
                 if len(new_questions) >= nsamples:
+                    logger.debug(
+                        f"randomly selected {len(new_questions)} samples from {candidate_count} candidates "
+                        f"with seed {self.seed}"
+                    )
                     return new_questions
             if min_word_len > max_len:
                 logger.debug(
@@ -209,6 +235,7 @@ def get_mllm_dataloader(
     nsamples=512,
     gradient_accumulate_steps=1,
     quant_nontext_module=False,
+    random_sample=False,
 ):
     """Generate a DataLoader for calibration using specified parameters.
 
@@ -243,7 +270,16 @@ def get_mllm_dataloader(
             )
             seqlen = 512
         dataset = dataset_cls(
-            template, model, tokenizer, dataset, extra_data_dir, seqlen=seqlen, truncation=truncation, nsamples=nsamples
+            template,
+            model,
+            tokenizer,
+            dataset,
+            extra_data_dir,
+            seqlen=seqlen,
+            truncation=truncation,
+            nsamples=nsamples,
+            random_sample=random_sample,
+            seed=seed,
         )
 
         bs, gradient_accumulate_steps = check_mllm_model_batch(

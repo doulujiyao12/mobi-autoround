@@ -432,6 +432,12 @@ class BasicArgumentParser(argparse.ArgumentParser):
             help="Custom template for building training datasets. "
             "Useful for specialized multimodal tasks or custom data formats.",
         )
+        mllm_args.add_argument(
+            "--random_sample",
+            action="store_true",
+            help="Randomly sample multimodal calibration data after length filtering. "
+            "The default keeps the original sequential sampling behavior.",
+        )
 
         ## ======================= diffusion model eval =======================
         diffusion_args = self.add_argument_group("diffusion model arguments")
@@ -588,7 +594,10 @@ def tune(args):
         static_attention_dtype=args.static_attention_dtype,
     )
     mllm_config = MLLMExtraConfig(
-        quant_nontext_module=args.quant_nontext_module, extra_data_dir=args.extra_data_dir, template=args.template
+        quant_nontext_module=args.quant_nontext_module,
+        extra_data_dir=args.extra_data_dir,
+        template=args.template,
+        random_sample=args.random_sample,
     )
     diffusion_config = DiffusionExtraConfig(
         guidance_scale=args.guidance_scale,

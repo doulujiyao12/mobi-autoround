@@ -1,5 +1,6 @@
 import sys
 import unittest
+import random
 
 sys.path.insert(0, "../..")
 
@@ -110,6 +111,30 @@ class TestAutoRoundMLLM(unittest.TestCase):
             template=Myclass(), model=None, tokenzier=None, dataset_path="liuhaotian/llava", seqlen=2048, nsamples=512
         )
         self.assertEqual(len(dataset.questions), 512)
+
+    def test_dataset_check_random_sample(self):
+        from auto_round.compressors.mllm.dataset import LlavaDataset
+
+        questions = [
+            {"id": idx, "conversations": [{"value": f"word word word {idx}"}]} for idx in range(10)
+        ]
+
+        dataset = LlavaDataset.__new__(LlavaDataset)
+        dataset.random_sample = False
+        dataset.seed = 7
+        sequential = dataset.check(questions, word_len=3, nsamples=3)
+        self.assertEqual([question["id"] for question in sequential], [0, 1, 2])
+
+        dataset.random_sample = True
+        random_sampled = dataset.check(questions, word_len=3, nsamples=3)
+        expected_indexes = sorted(random.Random(10).sample(list(range(10)), 3))
+        self.assertEqual([question["id"] for question in random_sampled], expected_indexes)
+
+        dataset_again = LlavaDataset.__new__(LlavaDataset)
+        dataset_again.random_sample = True
+        dataset_again.seed = 7
+        random_sampled_again = dataset_again.check(questions, word_len=3, nsamples=3)
+        self.assertEqual([question["id"] for question in random_sampled_again], expected_indexes)
 
     def test_diff_dataset(self):
         tokenizer = AutoTokenizer.from_pretrained(self.model_name)

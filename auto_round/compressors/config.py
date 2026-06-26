@@ -65,6 +65,7 @@ class ExtraConfig:
         quant_nontext_module: bool = False,
         extra_data_dir: str = None,
         template: str = None,
+        random_sample: bool = False,
         # diffusion
         guidance_scale: float = 7.5,
         num_inference_steps: int = 50,
@@ -105,6 +106,7 @@ class ExtraConfig:
             quant_nontext_module: Whether to quantize nontext module.
             extra_data_dir: The path of extra data such as images, audio and videos.
             template: The path or name of template used to specify process for different MLLMs.
+            random_sample: Whether to randomly sample multimodal calibration data after length filtering.
             guidance_scale (float): Control how much the image generation process follows the text prompt.
                                     The more it is, the more closely it follows the prompt (default is 7.5).
             num_inference_steps (int): The reference number of denoising steps (default is 50).
@@ -147,6 +149,7 @@ class ExtraConfig:
             quant_nontext_module=quant_nontext_module,
             extra_data_dir=extra_data_dir,
             template=template,
+            random_sample=random_sample,
         )
         self.diffusion_config = DiffusionExtraConfig(
             guidance_scale=guidance_scale,
@@ -287,6 +290,7 @@ class MLLMExtraConfig(BaseExtraConfig):
     quant_nontext_module: bool = False
     extra_data_dir: str = None
     template: str = None
+    random_sample: bool = False
 
 
 @dataclass
